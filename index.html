@@ -1,0 +1,336 @@
+import os
+import re
+import tkinter as tk
+from tkinter import messagebox
+
+root = tk.Tk()
+root.withdraw()
+
+base_dir = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() else os.getcwd()
+sonya_file = os.path.join(base_dir, "sonya.py")
+
+if not os.path.exists(sonya_file):
+    messagebox.showerror("Ошибка", "Положи to_web.py на Рабочий стол рядом с sonya.py!")
+    raise SystemExit
+
+with open(sonya_file, "r", encoding="utf-8") as f:
+    code = f.read()
+
+img_m = re.search(r'photo_path\s*=\s*io\.BytesIO\(base64\.b64decode\("([^"]+)"\)\)', code)
+aud_m = re.search(r'_aud_bytes\s*=\s*_b64\.b64decode\("([^"]+)"\)', code)
+ext_m = re.search(r'suffix="\.([a-z0-9]+)"', code)
+
+img_b64 = f"data:image/jpeg;base64,{img_m.group(1)}" if img_m else ""
+a_ext = ext_m.group(1) if ext_m else "mp3"
+mime = "mpeg" if a_ext == "mp3" else a_ext
+aud_b64 = f"data:audio/{mime};base64,{aud_m.group(1)}" if aud_m else ""
+
+HTML_1 = r"""<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>Для Сонечки ❤️</title>
+<link href="https://googleapis.com" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;user-select:none}
+body,html{width:100%;height:100%;background:#000;overflow:hidden;font-family:'Montserrat',sans-serif}
+canvas{display:block;width:100%;height:100%}
+#scr{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:10;transition:opacity .8s}
+#btn{padding:16px 34px;font-size:20px;color:#ffd6e7;background:rgba(138,28,71,.35);border:2px solid #ff4d6d;border-radius:50px;cursor:pointer;box-shadow:0 0 25px rgba(255,77,109,.4)}
+.hnt{color:#8a5a6e;font-size:13px;margin-top:14px}
+</style>
+</head>
+<body>
+<div id="scr"><button id="btn">Открыть для Сонечки ❤️</button><div class="hnt">Включи звук на телефоне 🎵</div></div>
+<canvas id="c"></canvas>
+<audio id="bgm" loop preload="auto"></audio>
+<script>
+const IMG_SRC="IMG_DATA",AUD_SRC="AUD_DATA";
+const cv=document.getElementById("c"),ctx=cv.getContext("2d"),bgm=document.getElementById("bgm");
+if(AUD_SRC)bgm.src=AUD_SRC;
+let W,H,DPR;
+function resize(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  W=window.innerWidth;H=window.innerHeight;
+  cv.width=W*DPR;cv.height=H*DPR;
+  ctx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener("resize",resize);resize();
+"""
+HTML_2 = r"""
+function toCodeArt(src,sz){
+  const off=document.createElement("canvas");off.width=sz;off.height=sz;
+  const g=off.getContext("2d");g.fillStyle="#000";g.fillRect(0,0,sz,sz);
+  g.globalAlpha=.42;g.drawImage(src,0,0,sz,sz);g.globalAlpha=1;
+  const cols=74,rows=60,tmp=document.createElement("canvas");tmp.width=cols;tmp.height=rows;
+  tmp.getContext("2d").drawImage(src,0,0,cols,rows);
+  const d=tmp.getContext("2d").getImageData(0,0,cols,rows).data,st="iloveyousonya01{}<>/*+=-";
+  const cw=sz/cols,ch=sz/rows;g.font="bold "+Math.floor(ch)+"px monospace";g.textBaseline="top";
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      const i=(r*cols+c)*4,red=d[i],grn=d[i+1],blu=d[i+2];
+      if((.299*red+.587*grn+.114*blu)/255<.07)continue;
+      g.fillStyle="rgb("+Math.min(255,Math.floor(red*1.25+15))+","+Math.min(255,Math.floor(grn*1.15+10))+","+Math.min(255,Math.floor(blu*1.2+15))+")";
+      g.fillText(st[(r*cols+c)%st.length],c*cw,r*ch);
+    }
+  }
+  g.strokeStyle="#8a1c47";g.lineWidth=4;g.strokeRect(2,2,sz-4,sz-4);return off;
+}
+let photoArt=null;
+if(IMG_SRC){
+  const raw=new Image();
+  raw.onload=()=>{
+    const s=400,c=document.createElement("canvas");c.width=s;c.height=s;
+    const ms=Math.min(raw.width,raw.height);
+    c.getContext("2d").drawImage(raw,(raw.width-ms)/2,Math.max(0,(raw.height-ms)/4),ms,ms,0,0,s,s);
+    photoArt=toCodeArt(c,s);
+  };
+  raw.src=IMG_SRC;
+}
+
+function build3DBouquet(){
+  const bw=540,bh=580,off=document.createElement("canvas");off.width=bw;off.height=bh;
+  const g=off.getContext("2d");g.clearRect(0,0,bw,bh);
+  const grd=g.createRadialGradient(270,220,20,270,220,210);
+  grd.addColorStop(0,"rgba(110,24,60,0.65)");grd.addColorStop(1,"rgba(0,0,0,0)");
+  g.fillStyle=grd;g.fillRect(0,0,bw,bh);
+  const poly=(pts,fc,oc)=>{
+    g.beginPath();g.moveTo(pts[0][0],pts[0][1]);
+    for(let i=1;i<pts.length;i++)g.lineTo(pts[i][0],pts[i][1]);
+    g.closePath();g.fillStyle=fc;g.fill();
+    if(oc){g.strokeStyle=oc;g.lineWidth=2;g.stroke();}
+  };
+  poly([[270,460],[95,175],[270,85],[445,175]],"#2e0e1e","#6e2044");
+  poly([[270,460],[125,195],[270,115],[415,195]],"#40142a");
+  const drawTulip=(cx,cy,tilt,sc,pal)=>{
+    const [cd,cm,cb,cr]=pal,a=tilt*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a);
+    const rot=pts=>pts.map(([x,y])=>[cx+(x*ca-y*sa)*sc,cy+(x*sa+y*ca)*sc]);
+    poly(rot([[-14,15],[-22,-26],[-6,-42],[0,-25]]),cd);poly(rot([[14,15],[22,-26],[6,-42],[0,-25]]),cd);
+    poly(rot([[-18,22],[-24,-12],[-10,-44],[0,-48],[10,-44],[24,-12],[18,22],[0,32]]),cm);
+    poly(rot([[-13,18],[-17,-10],[-7,-38],[0,-42],[7,-38],[17,-10],[13,18],[0,27]]),cb);
+    poly(rot([[-5,10],[-7,-12],[0,-34],[5,-12],[3,10]]),cr);
+    poly(rot([[-4,32],[-26,22],[-31,-8],[-22,-35],[-11,-38],[-7,-10],[-1,22]]),cm,cd);
+    poly(rot([[-25,16],[-29,-6],[-21,-31],[-15,-33],[-19,-6]]),cb);
+    poly(rot([[4,32],[26,22],[31,-8],[22,-35],[11,-38],[7,-10],[1,22]]),cb,cm);
+    poly(rot([[25,14],[29,-6],[21,-31],[16,-33],[21,-6]]),cr);
+  };
+  const pR=["#8a103a","#d6245c","#ff5280","#ffa8c2"],pP=["#a2184a","#eb3a72","#ff7098","#ffc4d6"],pS=["#b42658","#f55686","#ff8eaf","#ffdae6"];
+  const fl=[[215,145,-16,.86,pR],[325,145,16,.86,pR],[270,132,0,.92,pP],[165,185,-28,.9,pR],[375,185,28,.9,pR],[225,182,-10,.98,pS],[315,182,10,.98,pS],[140,232,-36,.92,pP],[400,232,36,.92,pP],[270,212,0,1.06,pP],[205,238,-14,1,pS],[335,238,14,1,pS]];
+  g.lineCap="round";
+  for(const [fx,fy] of fl){
+    const sx=fx,sy=fy+22,ex=270+(sx-270)*.16;
+    g.strokeStyle="#1a4a34";g.lineWidth=11;g.beginPath();g.moveTo(sx,sy);g.quadraticCurveTo((sx+270)*.5,330,ex,535);g.stroke();
+    g.strokeStyle="#388862";g.lineWidth=4;g.beginPath();g.moveTo(sx-2,sy);g.quadraticCurveTo((sx+270)*.5-2,330,ex-2,535);g.stroke();
+  }
+  const leaf=(pm,ph)=>{poly(pm,"#226044","#16402d");poly(ph,"#40986e");};
+  leaf([[262,410],[145,315],[120,235],[185,295],[255,385]],[[258,402],[155,310],[120,235],[175,300]]);
+  leaf([[278,410],[395,315],[420,235],[355,295],[285,385]],[[282,402],[385,310],[420,235],[365,300]]);
+  leaf([[255,420],[115,365],[95,295],[165,345],[248,405]],[[252,414],[125,360],[95,295],[155,350]]);
+  leaf([[285,420],[425,365],[445,295],[375,345],[292,405]],[[288,414],[415,360],[445,295],[385,350]]);
+  poly([[270,445],[135,310],[210,365]],"#561a38","#912d5c");poly([[270,445],[405,310],[330,365]],"#662042","#a53769");
+  for(const [fx,fy,t,s,p] of fl)drawTulip(fx,fy,t,s,p);
+  poly([[265,415],[225,495],[248,488],[270,425]],"#d63062");poly([[275,415],[315,495],[292,488],[270,425]],"#eb4476");
+  g.fillStyle="#eb4476";g.beginPath();g.ellipse(240,413,28,17,0,0,Math.PI*2);g.fill();
+  g.fillStyle="#ff608e";g.beginPath();g.ellipse(300,413,28,17,0,0,Math.PI*2);g.fill();
+  g.fillStyle="#ff98b6";g.beginPath();g.ellipse(241,413,19,9,0,0,Math.PI*2);g.fill();
+  g.fillStyle="#ffb2ca";g.beginPath();g.ellipse(299,413,19,9,0,0,Math.PI*2);g.fill();
+  g.fillStyle="#ff82a8";g.fillRect(258,398,24,30);return off;
+}
+"""
+HTML_3 = r"""
+const bouquetCanvas=build3DBouquet();
+const bgSyms=["♥","♥","♪","♫","♩","♬"],bgCols=["#4a1228","#6e183a","#380d24","#8a1c47","#5c1b42"];
+const bgParts=Array.from({length:36},(_,i)=>({x:Math.random()*W,y:Math.random()*H,spd:.4+Math.random()*.8,sz:13+Math.random()*8,sym:bgSyms[i%6],col:bgCols[i%5],a:Math.random()*.5}));
+const orbitParts=Array.from({length:52},(_,i)=>({petal:i%2===0,ang:Math.random()*6.28,rx:130+Math.random()*135,rz:100+Math.random()*110,yb:-160+Math.random()*290,tilt:-.25+Math.random()*.5,spd:(.022+Math.random()*.026)*(i%2===0?1:-.85),col:["#ff4d6d","#ff758f","#ff8fa3","#ffb3c1","#ffd6e7"][i%5],sym:["♥","♥","♪","♫","♬"][i%5],ph:Math.random()*6.28}));
+const words=["Я люблю тебя","I love you","Te amo","Ti amo","Je t'aime","愛してる","사랑해","我爱你","Eu te amo","Kocham Cię","Szeretlek","Te iubesc","Miluji tě","Volim te","Ljubim te","Обичам те","Я тебе кохаю","მიყვარხარ","Σ' αγαπώ","أحبك","Mahal kita"];
+function hXY(t){return{x:16*Math.pow(Math.sin(t),3),y:-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))}}
+function getPts(n){
+  const sm=2000,pts=[hXY(0)],lens=[0];
+  for(let i=1;i<=sm;i++){
+    const p=hXY(2*Math.PI*i/sm),pr=pts[pts.length-1];
+    lens.push(lens[lens.length-1]+Math.hypot(p.x-pr.x,p.y-pr.y));pts.push(p);
+  }
+  const res=[];let idx=0;
+  for(let k=0;k<n;k++){
+    const tgt=lens[lens.length-1]*k/n;
+    while(idx<sm&&lens[idx+1]<tgt)idx++;
+    res.push(pts[idx]);
+  }
+  return res;
+}
+const OUTER_N=52,INNER_N=38,outerPts=getPts(OUTER_N),innerPts=getPts(INNER_N),bursts=[];
+let started=false,t0=0,bursted=false;
+document.getElementById("btn").onclick=()=>{
+  const s=document.getElementById("scr");s.style.opacity="0";
+  setTimeout(()=>s.style.display="none",800);
+  if(AUD_SRC)bgm.play().catch(()=>{});
+  started=true;t0=performance.now();
+};
+function wrapTxt(txt,x,y,maxW,lh){
+  let cy=y;
+  for(const line of txt.split("\n")){
+    let cur="";
+    for(const w of line.split(" ")){
+      if(ctx.measureText(cur+w).width>maxW&&cur!==""){ctx.fillText(cur.trim(),x,cy);cur=w+" ";cy+=lh;}
+      else cur+=w+" ";
+    }
+    ctx.fillText(cur.trim(),x,cy);cy+=lh;
+  }
+}
+"""
+HTML_4 = r"""
+function loop(now){
+  requestAnimationFrame(loop);
+  ctx.fillStyle="#000";ctx.fillRect(0,0,W,H);
+  if(!started)return;
+  const t=(now-t0)/1000,mob=W<650;
+
+  for(const p of bgParts){
+    p.y-=p.spd;if(p.y<-25){p.y=H+25;p.x=Math.random()*W;}
+    p.a=Math.min(.85,p.a+.008);
+    ctx.save();ctx.globalAlpha=t<8.5?p.a*.45:p.a;ctx.fillStyle=p.col;
+    ctx.font=p.sz+"px sans-serif";ctx.textAlign="center";ctx.fillText(p.sym,p.x,p.y);ctx.restore();
+  }
+
+  if(t<8.8){
+    const a1=t<1.2?t/1.2:(t>7.5?Math.max(0,1-(t-7.5)/1.3):1),sz=Math.min(W*.72,H*.40,350),iy=H*.38;
+    if(photoArt){ctx.save();ctx.globalAlpha=a1;ctx.drawImage(photoArt,W/2-sz/2,iy-sz/2,sz,sz);ctx.restore();}
+    if(t>.5){
+      ctx.save();ctx.globalAlpha=Math.min(1,(t-.5)/1)*a1;ctx.fillStyle="#ffd6e7";
+      const fs=mob?16:21;ctx.font="italic 300 "+fs+"px 'Montserrat',sans-serif";ctx.textAlign="center";
+      wrapTxt("Сонь, ты самое лучшее, что случалось со мной.\nХотел оставить это здесь, чтобы ты всегда помнила, как сильно я тебя люблю",W/2,iy+sz/2+38,W*.88,fs*1.45);
+      ctx.restore();
+    }
+  }
+
+  if(t>=8.6&&t<18.4){
+    const t2=t-8.6,fo2=t>17?Math.max(0,1-(t-17)/1.4):1,cx=W/2,cy=H*.45,sx=Math.min(W*.43,450)/16.5,sy=sx*.88;
+    let pulse=1;
+    if(t2>3.2){const c=((t2-3.2)%1.45)/1.45;pulse=1+.045*(Math.exp(-Math.pow(c-.14,2)/.0022)+.65*Math.exp(-Math.pow(c-.3,2)/.0028));}
+    const bp=Math.min(1,Math.max(0,(t2-.8)/2.4)),wa=t2*3.2;
+
+    ctx.font="700 "+Math.max(6.5,sx*.27)+"px 'Montserrat',sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
+    const hIn=INNER_N/2;
+    for(let s=0;s<=hIn;s++){
+      if(s/hIn>bp)break;
+      const ia=Math.min(1,(bp-s/hIn)*8)*fo2;
+      for(const idx of(s===0||s===hIn?[s]:[s,INNER_N-s])){
+        const pt=innerPts[idx];ctx.save();ctx.globalAlpha=ia*.85;ctx.fillStyle=idx%2===0?"#9e1946":"#801336";
+        ctx.fillText(words[idx%words.length],cx+pt.x*sx*.74*pulse,cy+pt.y*sy*.74*pulse);ctx.restore();
+      }
+    }
+
+    ctx.font="700 "+Math.max(8,sx*.37)+"px 'Montserrat',sans-serif";
+    const hOut=OUTER_N/2;
+    for(let s=0;s<=hOut;s++){
+      if(s/hOut>bp)break;
+      const ia=Math.min(1,(bp-s/hOut)*8)*fo2;
+      for(const idx of(s===0||s===hOut?[s]:[s,OUTER_N-s])){
+        const pt=outerPts[idx],gl=t2>3.2?Math.pow(Math.max(0,Math.cos(Math.atan2(pt.y,pt.x)-wa)),6):0;
+        ctx.save();ctx.globalAlpha=ia;ctx.fillStyle=gl>.2?"#ffe5ec":(idx%2===0?"#ff4d6d":"#ff758f");
+        ctx.fillText(words[idx%words.length],cx+pt.x*sx*pulse,cy+pt.y*sy*pulse);ctx.restore();
+      }
+    }
+
+    if(t2>=4.2&&!bursted){
+      bursted=true;
+      for(let i=0;i<36;i++){
+        const ang=2*Math.PI*i/36+(Math.random()-.5)*.2,spd=(mob?2.2:4)+Math.random()*(mob?3.5:5.5);
+        bursts.push({x:cx,y:cy,vx:Math.cos(ang)*spd,vy:Math.sin(ang)*spd-1.2,sym:["♥","♪","♫"][i%3],col:["#ff4d6d","#ff8fa3","#ffd6e7"][i%3],age:0});
+      }
+    }
+    for(let i=bursts.length-1;i>=0;i--){
+      const b=bursts[i];b.age++;if(b.age>45){bursts.splice(i,1);continue;}
+      b.x+=b.vx;b.y+=b.vy;b.vx*=.95;b.vy=b.vy*.95+.08;
+      ctx.save();ctx.globalAlpha=(b.age>25?1-(b.age-25)/20:1)*fo2;ctx.fillStyle=b.col;ctx.font=(mob?14:18)+"px sans-serif";ctx.fillText(b.sym,b.x,b.y);ctx.restore();
+    }
+
+    const sp=Math.min(1,Math.max(0,(t2-4.2)/.9)),es=1-Math.pow(1-sp,3),ny=cy-(sy*2.2)*es,nsz=Math.min(W*.14,68)*(1-.14*es);
+    ctx.save();ctx.globalAlpha=Math.min(1,t2/1.2)*fo2;ctx.font="400 "+nsz+"px 'Great Vibes',cursive";ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.shadowColor="#ff4d6d";ctx.shadowBlur=18;ctx.fillStyle="#ffd6e7";ctx.fillText("Сонечка",cx,ny);ctx.restore();
+
+    if(t2>4.6){
+      ctx.save();ctx.globalAlpha=Math.min(1,(t2-4.6)/1)*fo2;ctx.fillStyle="#ffe5ec";
+      const ss=Math.max(11,sx*.52);ctx.font="italic 300 "+ss+"px 'Montserrat',sans-serif";ctx.textAlign="center";
+      ctx.fillText("Ты — моё спокойствие, моя улыбка",cx,cy+sy*1.4);
+      ctx.fillText("и мой самый любимый человек ❤️",cx,cy+sy*1.4+ss*1.45);ctx.restore();
+    }
+  }
+
+  if(t>=17.8){
+    const t4=t-17.8,a4=Math.min(1,t4/1.5),bH=Math.min(H*.56,480),bW=bH*(540/580),cx3=W/2,cy3=H*.44,scM=bH/580;
+    const back=[],front=[];
+    for(const pt of orbitParts){
+      pt.ang+=pt.spd;pt.ph+=.08;
+      const ox=pt.rx*scM*Math.cos(pt.ang),oz=pt.rz*scM*Math.sin(pt.ang),oy=pt.yb*scM+ox*pt.tilt+Math.sin(pt.ph)*8*scM;
+      const sc=650/(650+oz),sx=cx3+ox*sc,sy=cy3+oy*sc,df=Math.max(.45,Math.min(1,(260-oz)/420));
+      const item={oz,sx,sy,sc,df,pt};
+      if(oz>0)back.push(item);else front.push(item);
+    }
+    back.sort((a,b)=>b.oz-a.oz);
+    front.sort((a,b)=>b.oz-a.oz);
+
+        for (const it of back) {
+      ctx.save();
+      ctx.globalAlpha = a4 * it.df;
+      ctx.fillStyle = it.pt.col;
+      if (it.pt.petal) {
+        ctx.translate(it.sx, it.sy);
+        ctx.rotate(it.pt.ph);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 8 * it.sc, 5 * it.sc, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.font = Math.max(10, 16 * it.sc) + "px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(it.pt.sym, it.sx, it.sy);
+      }
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.globalAlpha = a4;
+    ctx.drawImage(bouquetCanvas, cx3 - bW / 2, cy3 - bH / 2, bW, bH);
+    ctx.restore();
+
+    for (const it of front) {
+      ctx.save();
+      ctx.globalAlpha = a4 * it.df;
+      ctx.fillStyle = it.pt.col;
+      if (it.pt.petal) {
+        ctx.translate(it.sx, it.sy);
+        ctx.rotate(it.pt.ph);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 8 * it.sc, 5 * it.sc, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.font = Math.max(10, 16 * it.sc) + "px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(it.pt.sym, it.sx, it.sy);
+      }
+      ctx.restore();
+    }
+
+    if (t4 > 0.7) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (t4 - 0.7) / 1.2);
+      ctx.fillStyle = "#ffd6e7";
+      const fs = mob ? 16 : 21;
+      ctx.font = "italic 300 " + fs + "px 'Montserrat',sans-serif";
+      ctx.textAlign = "center";
+      wrapTxt(
+        "Для самой прекрасной — цветы, которые никогда не завянут ❤️\nДальше — только больше наших моментов",
+        W / 2,
+        cy3 + bH / 2 + 24,
+        W * 0.88,
+        fs * 1.45
+      );
+      ctx.restore();
+    }
+  }
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
